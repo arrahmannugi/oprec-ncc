@@ -1,0 +1,30 @@
+services:
+  inventory-api:
+    ports: []
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: inventory-nginx
+    restart: unless-stopped
+    depends_on:
+      - inventory-api
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - letsencrypt:/etc/letsencrypt
+      - certbot-webroot:/var/www/certbot
+
+  certbot:
+    image: certbot/certbot:latest
+    container_name: inventory-certbot
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - certbot-webroot:/var/www/certbot
+    entrypoint: /bin/sh
+    command: -c "trap exit TERM; while :; do sleep 21600; done"
+
+volumes:
+  letsencrypt:
+  certbot-webroot:
