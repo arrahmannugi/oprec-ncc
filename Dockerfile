@@ -1,37 +1,26 @@
-FROM python:3.12-slim AS builder
+FROM golang:1.22-alpine AS builder
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+WORKDIR /src
 
-WORKDIR /build
+COPY go.mod ./
+COPY main.go ./
 
-COPY requirements.txt .
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/healthservice .
 
-RUN python -m venv /opt/venv \
-    && . /opt/venv/bin/activate \
-    && pip install --upgrade pip \
-    && pip install --no-cache-dir -r requirements.txt
+FROM alpine:3.20
 
-FROM python:3.12-slim AS runtime
-
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PATH="/opt/venv/bin:$PATH" \
-    APP_MODULE="app.main:app" \
-    APP_HOST="0.0.0.0" \
-    APP_PORT=8000 \
-    DATABASE_URL="sqlite:///./inventory.db"
+ENV PORT=8080
 
 WORKDIR /app
 
-COPY --from=builder /opt/venv /opt/venv
-COPY app ./app
+COPY --from=builder /out/healthservice /app/healthservice
 
-EXPOSE 8000
+RUN addgroup -S app && adduser -S app -G app
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health').read()"
+USER app
 
-CMD ["sh", "-c", "uvicorn ${APP_MODULE} --host ${APP_HOST} --port ${APP_PORT}"]
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 CMD wget -qO- http://127.0.0.1:${PORT}/health >/dev/null || exit 1
+
+ENTRYPOINT ["/app/healthservice"]

@@ -68,12 +68,12 @@ def health_check() -> dict[str, str]:
 azureuser@oprecncc:~/oprec-ncc$ curl http://localhost:8000/health
 {"status":"ok","timestamp":"2026-04-15T10:42:46.731548+00:00"}
 ```
-
+![alt text](image.png)
 ### Test dari Public Internet (Azure Public IP)
 ```
 http://20.187.151.182:8000/health
 ```
-
+![alt text](image-1.png)
 **Status**: ✅ Accessible and responding correctly
 
 **Proof**:
@@ -287,7 +287,7 @@ Output akan menunjukkan kedua container berjalan dan healthy.
 
 #### Step 1: SSH ke Azure VM
 ```bash
-ssh -i /path/to/key.pem azureuser@20.187.151.182
+ssh -i /path/to/key.pem azureuser@<ip-vm>
 ```
 
 #### Step 2: Install Docker
@@ -309,7 +309,7 @@ Logout dan login ulang agar group `docker` aktif.
 
 #### Step 3: Clone Repository
 ```bash
-git clone git@github.com:arrahmannugi/oprec-ncc.git
+https://github.com/arrahmannugi/oprec-ncc.git
 cd oprec-ncc
 ```
 
@@ -339,7 +339,7 @@ curl http://20.187.151.182:8000/health
 ```
 ┌─────────────────────────────────────────┐
 │       Azure Virtual Machine             │
-│     (Ubuntu 22.04 LTS)                  │
+│     (Ubuntu 24.04 LTS)                  │
 │                                         │
 │  ┌─────────────────────────────────┐   │
 │  │   Docker Container Network      │   │
